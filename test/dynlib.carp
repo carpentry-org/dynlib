@@ -3,6 +3,13 @@
 (load "Test.carp")
 (use Test)
 
+(defmodule Rebound
+  (def trunc (the (Fn [Double] Double) (fn [_] -1.0)))
+  (def missing-symbol-xyz (the (Fn [Double] Double) (fn [_] -1.0)))
+  (defn known [lib] (do (DynLib.rebind lib trunc) (trunc 3.9)))
+  (defn unknown [lib]
+    (do (DynLib.rebind lib missing-symbol-xyz) (missing-symbol-xyz 3.9))))
+
 (defn main []
   (with-test test
     (assert-true test
@@ -33,6 +40,22 @@
           (assert-true test bad "get fails for nonexistent symbol"))
       (Result.Error _)
         (assert-true test false "get fails for nonexistent symbol"))
+
+    (match (DynLib.open (libm-path))
+      (Result.Success lib)
+        (let-do [result (Rebound.known lib)]
+          (ignore (DynLib.close lib))
+          (assert-equal test 3.0 result "rebind swaps in the library's function"))
+      (Result.Error _)
+        (assert-true test false "rebind swaps in the library's function"))
+
+    (match (DynLib.open (libm-path))
+      (Result.Success lib)
+        (let-do [result (Rebound.unknown lib)]
+          (ignore (DynLib.close lib))
+          (assert-equal test -1.0 result "rebind keeps the global on failure"))
+      (Result.Error _)
+        (assert-true test false "rebind keeps the global on failure"))
 
     (match (DynLib.open (libm-path))
       (Result.Success lib)

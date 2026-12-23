@@ -136,7 +136,7 @@ or the `dlerror` message on failure.")
     (list 'match
           (list 'DynLib.get lib (str s))
           '(Result.Error e)
-          (list 'IO.errorln 'e)
+          (list 'IO.errorln '&e)
           '(Result.Success s)
           (list set! s 's))))
 
